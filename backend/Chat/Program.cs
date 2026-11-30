@@ -60,5 +60,4 @@ app.MapHub<ChatHub>("/chat");
 app.UseAuthorization();
 
 
-
 app.Run();
