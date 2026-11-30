@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore; 
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Identity;
 using System.Text;
 using Chat.Data;
 using Chat.Models;
@@ -9,7 +10,7 @@ namespace Chat.Services
     public class AuthService : IAuthService
     {
         private readonly ApplicationDbContext _context;
-
+        private readonly PasswordHasher<User> _hasher = new();
         public AuthService(ApplicationDbContext context)
         {
             _context = context;
@@ -29,14 +30,16 @@ namespace Chat.Services
                 }
 
                 var passwordHash = HashPassword(request.Password);
-
+                
                 var user = new User
                 {
                     Login = request.Login,
                     Password = passwordHash,
                     CreatedAt = DateTime.Now 
+                    
                 };
 
+                user.Password = _hasher.HashPassword(user, request.Password);
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
 
@@ -51,6 +54,7 @@ namespace Chat.Services
                         CreatedAt = user.CreatedAt
                     }
                 };
+                
             }
             catch (Exception ex)
             {
@@ -68,14 +72,20 @@ namespace Chat.Services
             {
                 var user = await _context.Users
                     .FirstOrDefaultAsync(u => u.Login == request.Login);
-
-                if (user == null || !VerifyPassword(request.Password, user.Password))
+                var result = _hasher.VerifyHashedPassword(user!, user!.Password, request.Password);
+                
+                if (user == null || result == PasswordVerificationResult.Failed)
                 {
                     return new AuthResponse 
                     { 
                         Success = false, 
                         Message = "Неверный логин или пароль" 
                     };
+                }
+                
+                if (result == PasswordVerificationResult.SuccessRehashNeeded)
+                {
+                    user.Password = _hasher.HashPassword(user, request.Password);
                 }
 
                 user.LastLogin = DateTime.UtcNow;
