@@ -5,11 +5,11 @@ appsettings.*.json
 secrets.json
 *.secrets.json
 
-/bin/
-/obj/
-/packages/
-/node_modules/
-/wwwroot/uploads/
+bin/
+obj/
+packages/
+node_modules/
+wwwroot/uploads/
 
 
 .vs/
