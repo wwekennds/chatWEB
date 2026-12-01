@@ -60,10 +60,11 @@ const Register = ({ onLogin }) => {
 
                 const loginData = await loginResponse.json();
 
-                if (loginData.success) {
-                    localStorage.setItem('user', JSON.stringify(loginData.user));
-                    onLogin(loginData.user);
+                if (loginData.success && loginData.token) {
+                    onLogin(loginData.user, loginData.token);
                     navigate('/waiting-room');
+                } else {
+                    setError(loginData.message || 'Не удалось получить токен доступа');
                 }
             } else {
                 setError(data.message);

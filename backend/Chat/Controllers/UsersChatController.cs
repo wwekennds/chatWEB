@@ -6,10 +6,12 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Chat.Services;
 using Chat.Hubs;
+using Microsoft.AspNetCore.Authorization;
 
 
 namespace Chat.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class UsersChatController : ControllerBase

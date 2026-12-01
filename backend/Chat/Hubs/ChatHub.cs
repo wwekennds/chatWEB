@@ -4,6 +4,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Chat.Models;
 using System.Collections.Concurrent;
 using Chat.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Chat.Hubs;
 
@@ -13,6 +14,7 @@ public interface IChatClient
     public Task ReceiveFile(string userName, string fileName, string fileUrl, long fileSize); 
 }
 
+[Authorize]
 public class ChatHub : Hub<IChatClient>
 {
     private readonly IDistributedCache _cache;
@@ -24,19 +26,26 @@ public class ChatHub : Hub<IChatClient>
         _userService = userService;
     }
 
-    public async Task JoinChat(UserConnection connection)
+    public async Task JoinChat(string chatRoom)
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, connection.ChatRoom);
+        var userName = Context.User?.Identity?.Name
+            ?? throw new HubException("Не авторизован");
 
-        _userService.AddUserToRoom(connection.ChatRoom, connection.UserName);
+        if (string.IsNullOrWhiteSpace(chatRoom))
+        {
+            throw new HubException("Название комнаты обязательно");
+        }
         
-        var stringConnection = JsonSerializer.Serialize(connection);
+        var connection = new UserConnection(userName, chatRoom);
+        await Groups.AddToGroupAsync(Context.ConnectionId, chatRoom);
+        _userService.AddUserToRoom(chatRoom, userName);
 
+        var stringConnection = JsonSerializer.Serialize(connection);
         await _cache.SetStringAsync(Context.ConnectionId, stringConnection);
 
         await Clients
-            .Group(connection.ChatRoom)
-            .ReceiveMessage("Admin", $"{connection.UserName} присоединился к чату");
+            .Group(chatRoom)
+            .ReceiveMessage("Admin", $"{userName} присоединился к чату");
     }
 
     public async Task SendMessage(string message)

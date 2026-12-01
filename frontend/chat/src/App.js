@@ -12,6 +12,7 @@ const AppContent = () => {
     const [messages, setMessages] = useState([]);
     const [chatRoom, setChatRoom] = useState("");
     const [user, setUser] = useState(null);
+    const [token, setToken] = useState(null);
     const [loading, setLoading] = useState(true);
     const { theme } = useTheme();
 
@@ -26,29 +27,41 @@ const AppContent = () => {
 
     useEffect(() => {
         const savedUser = localStorage.getItem('user');
-        if (savedUser) {
+        const savedToken = localStorage.getItem('token');
+        if (savedUser && savedToken) {
             setUser(JSON.parse(savedUser));
+            setToken(savedToken);
+        } else {
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
         }
         setLoading(false);
     }, []);
 
-    const handleLogin = (userData) => {
+    const handleLogin = (userData, accessToken) => {
         setUser(userData);
+        setToken(accessToken);
+        localStorage.setItem('user', JSON.stringify(userData));
+        localStorage.setItem('token', accessToken);
     };
 
     const handleLogout = () => {
         setUser(null);
+        setToken(null);
         setConnection(null);
         setMessages([]);
         setChatRoom("");
         localStorage.removeItem('user');
+        localStorage.removeItem('token');
     };
 
     const joinChat = async (chatRoomName) => {
-        if (!user) return false;
+        if (!user || !token) return false;
 
         var connection = new HubConnectionBuilder()
-            .withUrl("http://localhost:5172/chat")
+            .withUrl("http://localhost:5172/chat", {
+                accessTokenFactory: () => token
+            })
             .withAutomaticReconnect()
             .build();
 
@@ -80,7 +93,7 @@ const AppContent = () => {
 
         try {
             await connection.start();
-            await connection.invoke("JoinChat", { userName: user.login, chatRoom: chatRoomName });
+            await connection.invoke("JoinChat", chatRoomName);
 
             setConnection(connection);
             setChatRoom(chatRoomName);
@@ -158,6 +171,7 @@ const AppContent = () => {
                                         closeChat={closeChat}
                                         chatRoom={chatRoom}
                                         user={user}
+                                        token={token}
                                         connection={connection}
                                     />
                                 ) : <Navigate to="/waiting-room" />

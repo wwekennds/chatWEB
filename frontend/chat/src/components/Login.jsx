@@ -36,12 +36,11 @@ const Login = ({ onLogin }) => {
 
             const data = await response.json();
 
-            if (data.success) {
-                localStorage.setItem('user', JSON.stringify(data.user));
-                onLogin(data.user);
+            if (data.success && data.token) {
+                onLogin(data.user, data.token);
                 navigate('/waiting-room');
             } else {
-                setError(data.message);
+                setError(data.message || 'Сервер не вернул токен доступа');
             }
         } catch (err) {
             setError('Ошибка подключения к серверу');

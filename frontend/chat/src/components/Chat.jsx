@@ -5,7 +5,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useSoundNotification } from "../hooks/useSoundNotification"; 
 import { AttachmentIcon } from "@chakra-ui/icons";
 
-export const Chat = ({ messages, chatRoom, sendMessage, closeChat, user, connection }) => {
+export const Chat = ({ messages, chatRoom, sendMessage, closeChat, user, token, connection }) => {
     const [message, setMessage] = useState("");
     const [onlineUsers, setOnlineUsers] = useState([]);
     const [fileUploading, setFileUploading] = useState(false);
@@ -20,7 +20,11 @@ export const Chat = ({ messages, chatRoom, sendMessage, closeChat, user, connect
     // Функция для загрузки пользователей из комнаты
     const loadOnlineUsers = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/UsersChat/${chatRoom}/users`);
+            const response = await fetch(`${API_BASE_URL}/api/UsersChat/${chatRoom}/users`, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
             
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
@@ -55,6 +59,9 @@ export const Chat = ({ messages, chatRoom, sendMessage, closeChat, user, connect
 
             const response = await fetch(`${API_BASE_URL}/api/File/upload`, {
                 method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
                 body: formData
             });
 

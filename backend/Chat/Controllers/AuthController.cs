@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Chat.Models;
 using Chat.Services;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 
 namespace Chat.Controllers
 {
@@ -9,10 +13,12 @@ namespace Chat.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly IConfiguration _configuration;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, IConfiguration configuration)
         {
             _authService = authService;
+            _configuration = configuration;
         }
 
         [HttpPost("register")]
@@ -69,6 +75,28 @@ namespace Chat.Controllers
             
             if (!result.Success)
                 return Unauthorized(result);
+
+            if (result.User is null)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new AuthResponse { Success = false, Message = "Не удалось получить данные пользователя" });
+            }
+
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
+            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var claims = new[]
+            {
+                new Claim(JwtRegisteredClaimNames.Sub, result.User.Id.ToString()),
+                new Claim(ClaimTypes.Name, result.User.Login)
+            };
+            var token = new JwtSecurityToken(
+                issuer: _configuration["Jwt:Issuer"],
+                audience: _configuration["Jwt:Audience"],
+                claims: claims,
+                expires: DateTime.UtcNow.AddHours(1),
+                signingCredentials: credentials);
+            result.Token = new JwtSecurityTokenHandler().WriteToken(token);
 
             return Ok(result);
         }
